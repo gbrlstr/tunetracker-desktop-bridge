@@ -44,6 +44,9 @@ class BridgeCore extends EventEmitter {
   constructor(options = {}) {
     super();
     this.openExternal = options.openExternal || null;
+    this.defaultApiUrl = options.defaultApiUrl || DEFAULT_API_URL;
+    this.encryptSecret = options.encryptSecret || null;
+    this.decryptSecret = options.decryptSecret || null;
     this.config = this.loadConfig();
     this.currentTrack = null;
     this.pairingState = null; // { code, verifyUrl, pollToken, status, timer }
@@ -60,10 +63,22 @@ class BridgeCore extends EventEmitter {
       if (fs.existsSync(CONFIG_PATH)) {
         const parsed = JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf8'));
         const savedSources = sanitizeAllowedSources(parsed.allowedSources);
+        let bridgeToken = null;
+        if (parsed.bridgeTokenEnc && this.decryptSecret) {
+          try {
+            bridgeToken = this.decryptSecret(parsed.bridgeTokenEnc) || null;
+          } catch {
+            bridgeToken = null;
+          }
+        } else if (parsed.bridgeToken) {
+          bridgeToken = parsed.bridgeToken;
+        }
         return {
           apiUrl:
-            process.env.TUNETRACKER_API_URL || parsed.apiUrl || DEFAULT_API_URL,
-          bridgeToken: parsed.bridgeToken || null,
+            process.env.TUNETRACKER_API_URL ||
+            parsed.apiUrl ||
+            this.defaultApiUrl,
+          bridgeToken,
           deviceId: parsed.deviceId || null,
           userName: parsed.userName || null,
           allowedSources:
@@ -74,7 +89,7 @@ class BridgeCore extends EventEmitter {
       // Fallback to default config
     }
     return {
-      apiUrl: DEFAULT_API_URL,
+      apiUrl: this.defaultApiUrl,
       bridgeToken: null,
       deviceId: null,
       userName: null,
@@ -84,7 +99,24 @@ class BridgeCore extends EventEmitter {
 
   saveConfig() {
     fs.mkdirSync(CONFIG_DIR, { recursive: true });
-    fs.writeFileSync(CONFIG_PATH, JSON.stringify(this.config, null, 2), 'utf8');
+    const toPersist = {
+      apiUrl: this.config.apiUrl,
+      deviceId: this.config.deviceId,
+      userName: this.config.userName,
+      allowedSources: this.config.allowedSources,
+    };
+    if (this.config.bridgeToken) {
+      if (this.encryptSecret) {
+        try {
+          toPersist.bridgeTokenEnc = this.encryptSecret(this.config.bridgeToken);
+        } catch {
+          toPersist.bridgeToken = this.config.bridgeToken;
+        }
+      } else {
+        toPersist.bridgeToken = this.config.bridgeToken;
+      }
+    }
+    fs.writeFileSync(CONFIG_PATH, JSON.stringify(toPersist, null, 2), 'utf8');
   }
 
   emitState() {

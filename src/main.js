@@ -9,6 +9,7 @@ const {
   ipcMain,
   shell,
   nativeImage,
+  safeStorage,
 } = require('electron');
 const { autoUpdater } = require('electron-updater');
 const { BridgeCore } = require('./bridge-core');
@@ -371,7 +372,19 @@ app.whenReady().then(() => {
     app.setAppUserModelId('com.tunetrackerpro.desktop-bridge');
   }
 
-  bridgeCore = new BridgeCore({ openExternal: openExternalSafe });
+  const canEncrypt = safeStorage.isEncryptionAvailable();
+  bridgeCore = new BridgeCore({
+    openExternal: openExternalSafe,
+    defaultApiUrl: app.isPackaged
+      ? 'https://api.tunetrackerpro.com/v1'
+      : 'http://127.0.0.1:3001/api/v1',
+    encryptSecret: canEncrypt
+      ? (plain) => safeStorage.encryptString(String(plain)).toString('base64')
+      : null,
+    decryptSecret: canEncrypt
+      ? (enc) => safeStorage.decryptString(Buffer.from(String(enc), 'base64'))
+      : null,
+  });
   bridgeCore.on('state', () => {
     sendToRenderer('bridge:state', getFullState());
     updateTrayMenu();

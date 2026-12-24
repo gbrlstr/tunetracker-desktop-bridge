@@ -163,7 +163,14 @@ $lastEmittedAtUtc = $null
 while ($true) {
   try {
     $sessions = $manager.GetSessions()
-    $browserTitles = Get-BrowserWindowTitles
+    $hasBrowserSession = $false
+    foreach ($s in $sessions) {
+      if (([string]$s.SourceAppUserModelId).ToLower() -match "brave|chrome|msedge|edge|firefox|opera") {
+        $hasBrowserSession = $true
+        break
+      }
+    }
+    $browserTitles = if ($hasBrowserSession) { Get-BrowserWindowTitles } else { @() }
     $candidates = @()
     $sawBlockedBrowserSession = $false
 
