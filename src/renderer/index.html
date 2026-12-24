@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self';" />
+  <title>TuneTracker Desktop Bridge</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="shell">
+    <header class="header">
+      <div class="brand">
+        <img src="../../assets/icon.svg" alt="TuneTracker" class="logo" />
+        <div>
+          <h1>TuneTracker Bridge</h1>
+          <p class="subtitle">Captura de mídia do Windows (SMTC)</p>
+        </div>
+      </div>
+      <span id="version-badge" class="version-badge">v1.0.0</span>
+    </header>
+
+    <div id="update-banner" class="update-banner hidden"></div>
+
+    <main id="app" class="content">
+      <div class="box muted">Carregando...</div>
+    </main>
+
+    <section class="box options-box">
+      <div class="section-title">Opções</div>
+      <label class="toggle-row">
+        <input id="auto-launch-chk" type="checkbox" />
+        <span>Iniciar junto com o Windows</span>
+      </label>
+
+      <div class="update-row">
+        <button id="check-updates-btn" class="ghost-btn" type="button">
+          Verificar atualizações
+        </button>
+        <span id="update-inline-msg" class="inline-msg"></span>
+      </div>
+
+      <details class="advanced">
+        <summary>Avançado (URL da API)</summary>
+        <div class="api-form">
+          <input id="api-url-input" type="url" placeholder="https://api.tunetrackerpro.com/v1" />
+          <button id="save-api-btn" class="secondary-btn" type="button">Salvar</button>
+        </div>
+        <div id="api-msg" class="inline-msg"></div>
+      </details>
+    </section>
+
+    <footer class="footer">
+      Ao fechar a janela, o app continua ativo na bandeja do Windows.
+    </footer>
+  </div>
+
+  <script src="./renderer.js"></script>
+</body>
+</html>

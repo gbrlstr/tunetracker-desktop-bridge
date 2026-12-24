@@ -1,0 +1,61 @@
+{
+  "name": "tunetracker-desktop-bridge",
+  "version": "1.0.0",
+  "private": true,
+  "description": "TuneTracker PRO Windows SMTC Desktop Bridge - Captura o que esta tocando no PC sem API do Spotify.",
+  "author": "TuneTracker PRO",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "start:cli": "node src/index.js",
+    "build:win": "electron-builder --win --publish never",
+    "publish:win": "electron-builder --win --publish always"
+  },
+  "dependencies": {
+    "electron-updater": "^6.3.9"
+  },
+  "devDependencies": {
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.tunetrackerpro.desktop-bridge",
+    "productName": "TuneTracker Desktop Bridge",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "assets/**/*",
+      "!src/smtc-reader.ps1"
+    ],
+    "extraResources": [
+      {
+        "from": "src/smtc-reader.ps1",
+        "to": "smtc-reader.ps1"
+      }
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "assets/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "SEU_USUARIO_GITHUB",
+        "repo": "tunetracker-desktop-bridge"
+      }
+    ]
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
