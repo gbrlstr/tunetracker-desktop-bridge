@@ -50,7 +50,7 @@
     "publish": [
       {
         "provider": "github",
-        "owner": "SEU_USUARIO_GITHUB",
+        "owner": "gbrlstr",
         "repo": "tunetracker-desktop-bridge"
       }
     ]
