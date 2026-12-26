@@ -75,8 +75,26 @@ try {
   } else {
     console.log(`\n=== [4/4] Commit, tag v${newVersion} e push ===`);
     run('git add -A');
-    run(`git commit -m "release: v${newVersion}"`);
-    run(`git tag -a v${newVersion} -m "Release v${newVersion}"`);
+    const pendingChanges = execSync('git status --porcelain', {
+      cwd: ROOT,
+      encoding: 'utf8',
+    }).trim();
+    if (pendingChanges) {
+      run(`git commit -m "release: v${newVersion}"`);
+    } else {
+      console.log('Sem alterações para commitar, seguindo para tag/push...');
+    }
+
+    const existingTag = execSync(`git tag -l v${newVersion}`, {
+      cwd: ROOT,
+      encoding: 'utf8',
+    }).trim();
+    if (!existingTag) {
+      run(`git tag -a v${newVersion} -m "Release v${newVersion}"`);
+    } else {
+      console.log(`Tag v${newVersion} já existe, seguindo para push...`);
+    }
+
     run('git push origin HEAD --tags');
     console.log(`\nRelease v${newVersion} enviada! O GitHub Actions vai publicar o instalador e o auto-update.`);
   }
