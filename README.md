@@ -33,18 +33,24 @@ Os arquivos são gerados em `dist/`:
 
 ## Como publicar atualizações automáticas (GitHub Releases)
 
-1. Em `package.json`, troque `SEU_USUARIO_GITHUB` e `tunetracker-desktop-bridge` dentro de `"build.publish"` pelo seu usuário/organização e repositório no GitHub.
-2. Envie este projeto (`tunetracker-desktop-bridge`) para esse repositório no GitHub (o workflow em `.github/workflows/release.yml` já está configurado).
-3. Quando quiser lançar uma nova versão:
-   ```bash
-   # Atualize "version" em package.json (ex: 1.0.1)
-   git add .
-   git commit -m "release: v1.0.1"
-   git tag v1.0.1
-   git push origin main --tags
-   ```
-4. O GitHub Actions gera automaticamente o `.exe` + `latest.yml` e publica na aba **Releases**.
-5. Todos os usuários que já instalaram o app recebem a atualização automaticamente em segundo plano (verificação 5s após abrir e a cada 4h, ou pelo botão **Verificar atualizações**).
+Use o comando único de release (ele valida a sintaxe, atualiza `package.json`/`package-lock.json`, gera o build Windows, faz commit, cria a tag e envia para o GitHub):
+
+```bash
+npm run release -- 1.0.2     # versão específica
+npm run release -- patch     # 1.0.1 -> 1.0.2
+npm run release -- minor     # 1.0.1 -> 1.1.0
+npm run release -- major     # 1.0.1 -> 2.0.0
+```
+
+Opções úteis:
+```bash
+npm run release -- 1.0.2 --no-push        # só atualiza versão e gera build local em dist/
+npm run release -- 1.0.2 --local-publish  # publica direto da máquina (exige GH_TOKEN)
+```
+
+Ao fazer push da tag, o GitHub Actions (`.github/workflows/release.yml`) gera e publica o `.exe` + `latest.yml` na aba **Releases**, e todos os apps instalados atualizam automaticamente em segundo plano (verificação 5s após abrir e a cada 4h, ou pelo botão **Verificar atualizações**).
+
+> Para o auto-update funcionar sem token, o repositório `gbrlstr/tunetracker-desktop-bridge` precisa ser **público**.
 
 ## Configuração salva
 - Arquivo: `%APPDATA%\TuneTrackerBridge\config.json`
