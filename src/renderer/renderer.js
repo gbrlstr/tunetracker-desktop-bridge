@@ -22,11 +22,31 @@ function esc(value) {
     .replace(/'/g, '&#39;');
 }
 
+function sourceDotClass(source) {
+  const s = String(source || '').toLowerCase();
+  if (s.includes('spotify')) return 'spotify';
+  if (s.includes('music')) return 'ytmusic';
+  return 'youtube';
+}
+
+function formatTime(ms) {
+  const totalSec = Math.max(0, Math.floor(Number(ms || 0) / 1000));
+  const min = Math.floor(totalSec / 60);
+  const sec = totalSec % 60;
+  return min + ':' + String(sec).padStart(2, '0');
+}
+
 function renderUpdate(update) {
   if (!update) return;
 
   const isBusy = update.status === 'checking' || update.status === 'downloading';
   checkUpdatesBtn.disabled = isBusy;
+  checkUpdatesBtn.textContent =
+    update.status === 'checking'
+      ? 'Verificando...'
+      : update.status === 'downloading'
+        ? 'Baixando...'
+        : 'Verificar atualizações';
 
   if (update.status === 'downloaded') {
     updateBannerEl.classList.remove('hidden');
@@ -84,56 +104,95 @@ function renderState(s) {
 
   let html = '';
 
+  // Account Status Card
   if (s.linked) {
-    html += '<div class="box"><div class="badge on"><span class="dot"></span>Vinculado: ' + esc(s.userName || 'Conta') + '</div>';
+    html += '<div class="box">';
+    html += '<div class="status-row">';
+    html += '<div class="status-info">';
+    html += '<div class="badge on"><span class="dot"></span><span class="badge-text">Vinculado: ' + esc(s.userName || 'Conta') + '</span></div>';
     if (s.lastPushAt) {
-      html += '<div class="hint" style="margin-top:6px">Último envio: ' + esc(new Date(s.lastPushAt).toLocaleTimeString()) + '</div>';
+      html += '<div class="status-meta">Último envio: ' + esc(new Date(s.lastPushAt).toLocaleTimeString()) + '</div>';
     }
+    html += '</div>';
+    html += '<button id="unlink-btn" class="danger-sm" type="button">Desvincular</button>';
+    html += '</div>';
     if (s.lastPushError) {
       html += '<div class="err">Erro de envio: ' + esc(s.lastPushError) + '</div>';
     }
     html += '</div>';
   } else {
-    html += '<div class="box"><div class="badge off"><span class="dot"></span>Não vinculado</div></div>';
+    html += '<div class="box">';
+    html += '<div class="status-row" style="margin-bottom:10px">';
+    html += '<div class="badge off"><span class="dot"></span><span>Não vinculado</span></div>';
+    html += '</div>';
+    html += '<button id="link-btn" class="primary" type="button">Vincular com TuneTracker</button>';
+    html += '</div>';
   }
 
+  // Pairing Code Card
   if (s.pairing) {
-    html += '<div class="box">';
+    html += '<div class="box pairing-box">';
     html += '<div class="code-label">Confirme este código no navegador:</div>';
     html += '<div class="code">' + esc(s.pairing.code) + '</div>';
     html += '<div class="code-label" style="color:#d4d4d8">' + (s.pairing.status === 'expired' ? 'Código expirado. Gere outro.' : 'Aguardando aprovação...') + '</div>';
     html += '</div>';
   }
 
+  // Now Playing Card
   if (s.track) {
-    html += '<div class="box"><div class="track">';
+    const isPlaying = s.track.event_type === 'playing';
+    const dotCls = sourceDotClass(s.track.source);
+    const hasTime = Number(s.track.duration_ms || 0) > 0;
+    const progressPct = hasTime
+      ? Math.max(0, Math.min(100, (Number(s.track.progress_ms || 0) / Number(s.track.duration_ms)) * 100))
+      : 0;
+
+    html += '<div class="box now-playing">';
+    html += '<div class="track">';
     if (s.track.image_url && String(s.track.image_url).startsWith('data:image/')) {
       html += '<img class="cover" src="' + esc(s.track.image_url) + '" alt="" />';
     } else {
-      html += '<div class="cover"></div>';
+      html += '<div class="cover cover-empty">♪</div>';
     }
     html += '<div class="meta">';
     html += '<div class="title">' + esc(s.track.music_name || 'Sem título') + '</div>';
-    html += '<div class="artist">' + esc(s.track.artist_name || '') + ' • ' + esc(s.track.source || '') + ' (' + esc(s.track.event_type) + ')</div>';
-    html += '</div></div></div>';
+    html += '<div class="artist">' + esc(s.track.artist_name || 'Artista desconhecido') + '</div>';
+    html += '<div class="track-tags">';
+    html += '<span class="source-pill"><span class="source-dot ' + dotCls + '"></span>' + esc(s.track.source || 'Player') + '</span>';
+    html += '<span class="eq' + (isPlaying ? ' active' : '') + '"><span></span><span></span><span></span></span>';
+    html += '<span style="font-size:10.5px;color:' + (isPlaying ? '#5eead4' : '#71717a') + '">' + (isPlaying ? 'Tocando' : 'Pausado') + '</span>';
+    html += '</div>';
+    html += '</div></div>';
+
+    if (hasTime) {
+      html += '<div class="track-timeline">';
+      html += '<span class="track-time">' + formatTime(s.track.progress_ms) + '</span>';
+      html += '<div class="track-bar"><div class="track-bar-fill" style="width:' + progressPct.toFixed(1) + '%"></div></div>';
+      html += '<span class="track-time">' + formatTime(s.track.duration_ms) + '</span>';
+      html += '</div>';
+    }
+    html += '</div>';
   } else {
-    html += '<div class="box muted">Nenhuma música permitida detectada.</div>';
+    html += '<div class="box muted" style="text-align:center;padding:18px 14px">Nenhuma música permitida detectada no momento.</div>';
   }
 
+  // Allowed Sources Card
   const active = Array.isArray(s.allowedSources) ? s.allowedSources : ALL_SOURCES;
-  html += '<div class="box"><div class="section-title">Fontes permitidas (ordem de prioridade)</div><div class="sources">';
+  html += '<div class="box">';
+  html += '<div class="section-head"><span class="section-title">Fontes permitidas</span><span class="section-sub">Ordem de prioridade</span></div>';
+  html += '<div class="sources">';
   for (let i = 0; i < ALL_SOURCES.length; i++) {
     const name = ALL_SOURCES[i];
     const checked = active.includes(name) ? ' checked' : '';
-    html += '<label class="source-item"><input type="checkbox" class="src-chk" value="' + esc(name) + '"' + checked + ' />' + (i + 1) + '. ' + esc(name) + '</label>';
+    const dotCls = sourceDotClass(name);
+    html += '<label class="source-row">';
+    html += '<span class="source-left"><span class="prio-chip">#' + (i + 1) + '</span><span class="source-dot ' + dotCls + '"></span><span class="source-name">' + esc(name) + '</span></span>';
+    html += '<span class="switch"><input type="checkbox" class="src-chk" value="' + esc(name) + '"' + checked + ' /><span class="slider"></span></span>';
+    html += '</label>';
   }
-  html += '</div><div class="hint">Lives (ex: Twitch) e outras abas são filtradas automaticamente.</div></div>';
-
-  if (s.linked) {
-    html += '<button id="unlink-btn" class="danger" type="button">Desvincular computador</button>';
-  } else {
-    html += '<button id="link-btn" class="primary" type="button">Vincular com TuneTracker</button>';
-  }
+  html += '</div>';
+  html += '<div class="hint">Lives (ex: Twitch) e outras abas do navegador são filtradas automaticamente.</div>';
+  html += '</div>';
 
   appEl.innerHTML = html;
 

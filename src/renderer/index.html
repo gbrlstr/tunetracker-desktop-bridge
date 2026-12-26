@@ -11,7 +11,9 @@
   <div class="shell">
     <header class="header">
       <div class="brand">
-        <img src="../../assets/icon.svg" alt="TuneTracker" class="logo" />
+        <div class="logo-wrap">
+          <img src="../../assets/icon.svg" alt="TuneTracker" class="logo" />
+        </div>
         <div>
           <h1>TuneTracker Bridge</h1>
           <p class="subtitle">Captura de mídia do Windows (SMTC)</p>
@@ -26,11 +28,17 @@
       <div class="box muted">Carregando...</div>
     </main>
 
-    <section class="box options-box">
-      <div class="section-title">Opções</div>
-      <label class="toggle-row">
-        <input id="auto-launch-chk" type="checkbox" />
-        <span>Iniciar junto com o Windows</span>
+    <section class="box">
+      <div class="section-head">
+        <span class="section-title">Opções</span>
+      </div>
+
+      <label class="option-row">
+        <span class="option-label">Iniciar junto com o Windows</span>
+        <span class="switch">
+          <input id="auto-launch-chk" type="checkbox" />
+          <span class="slider"></span>
+        </span>
       </label>
 
       <div class="update-row">
@@ -46,7 +54,7 @@
           <input id="api-url-input" type="url" placeholder="https://api.tunetrackerpro.com/v1" />
           <button id="save-api-btn" class="secondary-btn" type="button">Salvar</button>
         </div>
-        <div id="api-msg" class="inline-msg"></div>
+        <div id="api-msg" class="inline-msg" style="margin-top:6px"></div>
       </details>
     </section>
 

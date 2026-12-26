@@ -183,11 +183,11 @@ function createTray() {
 
 function createWindow() {
   mainWindow = new BrowserWindow({
-    width: 460,
-    height: 700,
+    width: 440,
+    height: 720,
     resizable: false,
     maximizable: false,
-    backgroundColor: '#09090b',
+    backgroundColor: '#09090d',
     autoHideMenuBar: true,
     show: false,
     title: 'TuneTracker Desktop Bridge',
@@ -217,6 +217,27 @@ function createWindow() {
     openExternalSafe(url);
     return { action: 'deny' };
   });
+}
+
+function formatUpdaterError(err) {
+  const raw = String(err?.message || err || '').trim();
+  const statusCode = err?.statusCode || err?.status;
+
+  if (statusCode === 404 || /\b404\b|no published versions/i.test(raw)) {
+    return 'Nenhuma atualização publicada ainda.';
+  }
+  if (/ENOTFOUND|ECONNREFUSED|ETIMEDOUT|ERR_INTERNET_DISCONNECTED/i.test(raw)) {
+    return 'Sem conexão para verificar atualizações.';
+  }
+  if (statusCode === 403 || statusCode === 429 || /\b(403|429)\b/.test(raw)) {
+    return 'Limite de verificação atingido. Tente novamente mais tarde.';
+  }
+  if (!raw) {
+    return 'Não foi possível verificar atualizações.';
+  }
+
+  const firstLine = raw.split(/\r?\n/)[0].trim();
+  return firstLine.length > 120 ? `${firstLine.slice(0, 117)}...` : firstLine;
 }
 
 function setupAutoUpdater() {
@@ -271,7 +292,7 @@ function setupAutoUpdater() {
     setUpdateState({
       status: 'error',
       percent: 0,
-      message: err?.message || 'Erro ao verificar atualizações.',
+      message: formatUpdaterError(err),
     });
   });
 
@@ -300,7 +321,7 @@ async function checkForUpdates(manual = false) {
     setUpdateState({
       status: 'error',
       percent: 0,
-      message: err?.message || 'Não foi possível verificar atualizações.',
+      message: formatUpdaterError(err),
     });
   }
   return updateState;
